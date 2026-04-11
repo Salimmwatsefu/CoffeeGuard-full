@@ -72,7 +72,7 @@ export default function OutbreakTrendsChart({ reports = [] }) {
   );
 
   return (
-    <div className="bg-[#1e293b] border border-white/5 rounded-[2rem] p-8 shadow-xl h-[420px] flex flex-col relative overflow-hidden group">
+    <div className="bg-transparent border border-white/5 rounded-[2rem] p-8 shadow-xl h-[420px] flex flex-col relative overflow-hidden group">
       {/* Header */}
       <div className="flex justify-between items-start mb-8 relative z-10">
         <div>

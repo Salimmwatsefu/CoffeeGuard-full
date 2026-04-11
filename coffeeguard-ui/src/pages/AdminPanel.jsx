@@ -1,10 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import DashboardLayout from '../components/layout/DashboardLayout';
 import OutbreakTrendsChart from '../components/admin/OutbreakTrendsChart';
+import DiseaseDistributionChart from '../components/admin/DiseaseDistributionChart'; // <-- NEW CHART
 import CountyLeadsList from '../components/admin/CountyLeadsList';
 import RecentReportsTable from '../components/admin/RecentReportsTable';
-import { Download, Plus, FileText, AlertCircle, Users, CheckCircle, Loader2 } from 'lucide-react';
+import { Download, FileText, AlertCircle, Users, CheckCircle, Loader2 } from 'lucide-react';
 import api from '../lib/api';
+
+const premiumCardStyle = "bg-[#0d1b12]/80 backdrop-blur-2xl border border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_20px_40px_-10px_rgba(0,0,0,0.5)] rounded-3xl relative overflow-hidden";
 
 export default function AdminPanel() {
   const [stats, setStats] = useState(null);
@@ -47,6 +50,36 @@ export default function AdminPanel() {
     fetchAdminData();
   }, []);
 
+  // ─── CSV EXPORT LOGIC ──────────────────────────────────────────────────────
+  const handleExportCSV = () => {
+    if (!reports.length) return alert("No data available to export.");
+
+    // 1. Create Headers
+    const headers = ['Date', 'Disease', 'Severity', 'Confidence (%)', 'County'];
+    
+    // 2. Map data rows
+    const csvRows = reports.map(r => {
+      const date = new Date(r.created_at).toLocaleDateString('en-GB');
+      const disease = r.disease || 'Unknown';
+      const severity = r.severity || 'Medium';
+      const confidence = r.confidence || 0;
+      const county = r.county || 'Unknown';
+      return `"${date}","${disease}","${severity}","${confidence}","${county}"`;
+    });
+
+    // 3. Combine and trigger download
+    const csvContent = [headers.join(','), ...csvRows].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `CoffeeGuard_Admin_Export_${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   const topStats = stats ? [
     { title: 'Total Reports', value: stats.totalReports.toLocaleString(), subline: 'All-time database records', highlight: 'text-emerald-400', icon: <FileText className="w-5 h-5 text-emerald-400" />, iconBg: 'bg-emerald-500/10' },
     { title: 'Active Outbreaks', value: stats.activeOutbreaks.toString(), subline: 'High-risk county zones', highlight: 'text-red-400', icon: <AlertCircle className="w-5 h-5 text-red-400" />, iconBg: 'bg-red-500/10 border border-red-500/20 shadow-inner' },
@@ -59,7 +92,7 @@ export default function AdminPanel() {
       <DashboardLayout>
         <div className="flex flex-col items-center justify-center py-32">
           <Loader2 className="w-10 h-10 text-emerald-500 animate-spin mb-4" />
-          <p className="text-slate-400 font-bold">Loading admin data...</p>
+          <p className="text-slate-400 font-bold uppercase tracking-widest text-xs">Syncing Admin Data...</p>
         </div>
       </DashboardLayout>
     );
@@ -67,62 +100,78 @@ export default function AdminPanel() {
 
   return (
     <DashboardLayout>
-       <div className="space-y-10 fade-in animate-in slide-in-from-bottom-6 duration-700 pt-6">
+       <div className="space-y-8 fade-in animate-in slide-in-from-bottom-6 duration-700 pt-6 w-full">
          
          {/* Admin Header */}
-         <div className="flex flex-col md:flex-row md:items-start justify-between gap-6 border-b border-white/5 pb-8">
+         <div className="flex flex-col md:flex-row md:items-start justify-between gap-6 border-b border-white/10 pb-8 relative z-20">
            <div className="max-w-2xl">
-             <h1 className="text-4xl lg:text-5xl font-extrabold text-white tracking-tight mb-3">Admin Oversight Panel</h1>
-             <p className="text-slate-400 text-lg font-medium">
-               System monitoring and outbreak management across Kenya.
+             <div className="inline-block border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 text-[10px] font-extrabold px-3 py-1.5 rounded-full uppercase tracking-widest mb-4 shadow-[0_0_15px_rgba(16,185,129,0.2)]">
+               Global Command Center
+             </div>
+             <h1 className="text-4xl lg:text-5xl font-extrabold text-white tracking-tight mb-3 drop-shadow-lg">Admin Oversight</h1>
+             <p className="text-slate-300 text-base font-medium">
+               System monitoring, data exports, and outbreak management.
              </p>
            </div>
            
            <div className="flex flex-col sm:flex-row items-center gap-4 shrink-0 mt-2">
-             <button className="flex w-full sm:w-auto justify-center items-center gap-2.5 bg-[#1e293b] border border-white/10 hover:border-white/20 hover:bg-[#2a374a] transition-all text-slate-300 font-bold py-3.5 px-6 rounded-xl shadow-lg">
+             <button 
+                onClick={handleExportCSV}
+                className="flex w-full sm:w-auto justify-center items-center gap-2.5 bg-[#0d1b12]/80 backdrop-blur-xl border border-white/10 hover:border-emerald-500/40 hover:bg-white/10 transition-all text-white font-extrabold py-3.5 px-6 rounded-2xl shadow-lg uppercase tracking-wider text-xs"
+             >
                <Download className="w-4 h-4" />
-               Export Report
-             </button>
-             <button className="flex w-full sm:w-auto justify-center items-center gap-2.5 bg-emerald-500 hover:bg-emerald-400 transition-all text-[#0f172a] font-extrabold py-3.5 px-6 rounded-xl shadow-xl shadow-emerald-500/20 hover:scale-[1.02] active:scale-95">
-               <Plus className="w-5 h-5" />
-               Add Regional Lead
+               Export Report (CSV)
              </button>
            </div>
          </div>
 
          {/* Stats Row */}
-         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 relative z-10">
            {topStats.map((stat, i) => (
-             <div key={i} className="bg-[#1e293b] border border-white/5 rounded-[1.5rem] p-7 shadow-xl flex flex-col justify-between relative overflow-hidden group hover:border-emerald-500/30 transition-colors">
-               <div className="flex justify-between items-start mb-6">
+             <div key={i} className={`${premiumCardStyle} p-7 group hover:border-emerald-500/40 transition-all duration-300`}>
+               <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(255,255,255,0.03),_transparent_50%)] pointer-events-none"></div>
+               <div className="flex justify-between items-start mb-6 relative z-10">
                  <div>
-                   <p className="text-[13px] font-bold text-slate-400 mb-1">{stat.title}</p>
-                   <h3 className="text-4xl font-extrabold text-white tracking-tight">{stat.value}</h3>
+                   <p className="text-[11px] font-extrabold text-slate-400 mb-1 uppercase tracking-widest">{stat.title}</p>
+                   <h3 className="text-4xl font-black text-white tracking-tight drop-shadow-md">{stat.value}</h3>
                  </div>
-                 <div className={`p-3 rounded-xl ${stat.iconBg}`}>
+                 <div className={`p-3 rounded-2xl ${stat.iconBg} shadow-inner`}>
                    {stat.icon}
                  </div>
                </div>
-               <p className={`text-[10px] font-extrabold uppercase tracking-widest ${stat.highlight}`}>
+               <p className={`text-[10px] font-bold uppercase tracking-widest relative z-10 ${stat.highlight}`}>
                   {stat.subline}
                </p>
              </div>
            ))}
          </div>
 
-         {/* Middle Section: Chart + County Breakdown */}
-         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-           <div className="lg:col-span-2">
-             <OutbreakTrendsChart reports={reports} />
+         {/* Charts Row - 2 Columns */}
+         <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 relative z-10">
+           <div className={`${premiumCardStyle} p-6`}>
+              <OutbreakTrendsChart reports={reports} />
            </div>
-           <div className="lg:col-span-1">
-             <CountyLeadsList reports={reports} />
+           <div className={`${premiumCardStyle} p-6`}>
+              <DiseaseDistributionChart reports={reports} />
            </div>
          </div>
 
-         {/* Bottom Section: Data Table */}
-         <div>
-           <RecentReportsTable />
+         {/* Bottom Section: Table & County Leads */}
+         <div className="grid grid-cols-1 xl:grid-cols-3 gap-8 relative z-10">
+           <div className="xl:col-span-2">
+             <div className={`${premiumCardStyle} p-6 overflow-hidden`}>
+                <h3 className="text-sm font-bold text-white flex items-center gap-2.5 uppercase tracking-[0.08em] mb-6">
+                  <span className="w-1 h-4 bg-emerald-500 rounded-full" />
+                  Recent Database Records
+                </h3>
+                <RecentReportsTable reports={reports} />
+             </div>
+           </div>
+           <div className="xl:col-span-1">
+             <div className={`${premiumCardStyle} p-6`}>
+               <CountyLeadsList reports={reports} />
+             </div>
+           </div>
          </div>
 
        </div>

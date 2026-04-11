@@ -1,10 +1,17 @@
-import React, { useState, useEffect } from 'react';
-import { Search, Filter, Clock, CheckCircle2, AlertTriangle, MoreHorizontal, Loader2 } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Search, Clock, CheckCircle2, AlertTriangle, Loader2, Filter } from 'lucide-react';
 import api from '../../lib/api';
+import TableRowActions from './TableRowActions'; // Ensure path is correct
+
+const premiumCardStyle = "bg-[#0d1b12]/80 backdrop-blur-2xl border border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_20px_40px_-10px_rgba(0,0,0,0.5)] rounded-[2rem] relative overflow-hidden";
 
 export default function RecentReportsTable() {
   const [reports, setReports] = useState([]);
   const [loading, setLoading] = useState(true);
+  
+  // Filtering States
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedCounty, setSelectedCounty] = useState('All');
 
   useEffect(() => {
     const fetchReports = async () => {
@@ -20,108 +27,141 @@ export default function RecentReportsTable() {
     fetchReports();
   }, []);
 
+  // 1. Derive unique counties for the dropdown
+  const counties = useMemo(() => {
+    const unique = ['All', ...new Set(reports.map(r => r.county).filter(Boolean))];
+    return unique;
+  }, [reports]);
+
+  // 2. Perform the filtering (Search + Dropdown)
+  const filteredReports = useMemo(() => {
+    return reports.filter(report => {
+      const matchesCounty = selectedCounty === 'All' || report.county === selectedCounty;
+      const matchesSearch = 
+        report.disease?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        report.county?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        String(report.id).includes(searchTerm);
+      
+      return matchesCounty && matchesSearch;
+    });
+  }, [reports, searchTerm, selectedCounty]);
+
   const formatDate = (dateString) => {
     const d = new Date(dateString);
-    return isNaN(d) ? 'Recent' : d.toLocaleDateString();
+    return isNaN(d) ? 'Recent' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  };
+
+  const severityColor = (sev) => {
+    if (sev === 'High') return 'bg-red-500/10 text-red-400 border-red-500/20';
+    if (sev === 'Medium') return 'bg-amber-500/10 text-amber-400 border-amber-500/20';
+    return 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
   };
 
   return (
-    <div className="bg-[#1e293b] border border-white/5 rounded-[2rem] shadow-xl flex-col flex overflow-hidden">
+    <div className={premiumCardStyle}>
       
       {/* Table Header area */}
       <div className="p-6 md:p-8 flex flex-col md:flex-row items-center justify-between border-b border-white/5 gap-6">
         <div>
-           <h3 className="text-2xl font-bold text-white mb-2 tracking-tight">Recent Disease Reports</h3>
-           <p className="text-sm font-medium text-slate-400">Review and verify farmer submissions for regional escalation.</p>
+           <h3 className="text-xl font-extrabold text-white mb-1 tracking-tight">Database Records</h3>
+           <p className="text-xs font-bold text-slate-400 uppercase tracking-widest opacity-60">Real-time submission monitoring</p>
         </div>
 
-        <div className="flex items-center gap-3 w-full md:w-auto">
+        <div className="flex items-center gap-3 w-full md:w-auto relative z-30">
+          {/* Search Input */}
           <div className="relative flex-1 md:w-[280px]">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-            <input type="text" placeholder="Search reports..." className="w-full bg-[#0f172a] shadow-inner border border-white/10 text-white text-sm font-semibold rounded-xl py-3 pl-11 pr-4 outline-none focus:border-emerald-500/50 transition-colors" />
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-500/50" />
+            <input 
+              type="text" 
+              placeholder="Search ID, Disease or Region..." 
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full bg-black/40 backdrop-blur-md border border-white/10 text-white text-sm font-bold rounded-xl py-3 pl-11 pr-4 outline-none focus:border-emerald-500/40 transition-all placeholder:text-slate-600" 
+            />
           </div>
           
+          {/* County Dropdown */}
           <div className="relative hidden sm:block">
-            <select className="bg-[#0f172a] shadow-inner border border-white/10 text-slate-300 text-sm font-bold rounded-xl py-3 pl-4 pr-10 outline-none appearance-none cursor-pointer hover:border-white/20 transition-colors shrink-0">
-              <option>All Counties</option>
+            <select 
+              value={selectedCounty}
+              onChange={(e) => setSelectedCounty(e.target.value)}
+              className="bg-black/40 backdrop-blur-md border border-white/10 text-slate-300 text-xs font-black rounded-xl py-3.5 pl-4 pr-10 outline-none appearance-none cursor-pointer hover:border-white/20 transition-all shrink-0 uppercase tracking-widest"
+            >
+              {counties.map(c => (
+                <option key={c} value={c} className="bg-[#050a07] text-white">{c === 'All' ? 'All Regions' : c}</option>
+              ))}
             </select>
-            <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
-               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg>
+            <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-emerald-500">
+               <Filter className="w-3.5 h-3.5" />
             </div>
           </div>
-
-          <button className="bg-[#0f172a] shadow-inner border border-white/10 text-slate-300 p-3 rounded-xl hover:bg-white/5 transition-colors shrink-0 outline-none">
-            <Filter className="w-5 h-5" />
-          </button>
         </div>
       </div>
 
       {/* Table Data */}
-      <div className="overflow-x-auto min-h-[300px]">
+      <div className="overflow-x-auto min-h-[400px]">
         {loading ? (
-             <div className="flex flex-col items-center justify-center h-[300px] text-emerald-500">
+             <div className="flex flex-col items-center justify-center h-[400px] text-emerald-500">
                 <Loader2 className="w-8 h-8 animate-spin mb-4" />
-                <p className="font-bold text-slate-400">Syncing live reports...</p>
+                <p className="font-extrabold text-[10px] uppercase tracking-[0.2em] text-slate-400">Syncing database...</p>
              </div>
-        ) : reports.length === 0 ? (
-             <div className="flex flex-col items-center justify-center h-[300px]">
-                <p className="font-bold text-slate-400">No reports found.</p>
+        ) : filteredReports.length === 0 ? (
+             <div className="flex flex-col items-center justify-center h-[400px]">
+                <p className="font-extrabold text-sm text-slate-500 uppercase tracking-widest">No matching records found.</p>
              </div>
         ) : (
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-white/5 text-[11px] font-extrabold uppercase tracking-widest text-slate-500">
-                <th className="py-6 px-8 whitespace-nowrap">Sample</th>
-                <th className="py-6 px-8 whitespace-nowrap">Farmer ID</th>
-                <th className="py-6 px-8 whitespace-nowrap">County</th>
-                <th className="py-6 px-8 whitespace-nowrap">Disease ID</th>
-                <th className="py-6 px-8 whitespace-nowrap">Risk Level</th>
-                <th className="py-6 px-8 whitespace-nowrap">Date Reported</th>
-                <th className="py-6 px-8 whitespace-nowrap">Status</th>
-                <th className="py-6 px-8 text-right">Action</th>
+              <tr className="border-b border-white/5 text-[10px] font-black uppercase tracking-[0.15em] text-slate-500 bg-black/10">
+                <th className="py-5 px-8 whitespace-nowrap">Sample</th>
+                <th className="py-5 px-8 whitespace-nowrap">Identity</th>
+                <th className="py-5 px-8 whitespace-nowrap">Region</th>
+                <th className="py-5 px-8 whitespace-nowrap">Classification</th>
+                <th className="py-5 px-8 whitespace-nowrap">Risk</th>
+                <th className="py-5 px-8 whitespace-nowrap">Timestamp</th>
+                <th className="py-5 px-8 whitespace-nowrap">Status</th>
+                <th className="py-5 px-8 text-right">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
-               {reports.map((r) => (
-                  <tr key={r.id} className="hover:bg-white/[0.03] transition-colors group">
-                    <td className="py-4 px-8">
-                      <div className="w-14 h-14 rounded-[10px] bg-slate-800 flex items-center justify-center border border-white/10 text-slate-500">
-                          {/* Real images would go here, mock icon for now */}
-                          <AlertTriangle className="w-5 h-5 opacity-50" />
+               {filteredReports.map((r) => (
+                  <tr key={r.id} className="hover:bg-white/[0.02] transition-colors group">
+                    <td className="py-5 px-8">
+                      <div className="w-12 h-12 rounded-xl bg-black/40 flex items-center justify-center border border-white/5 text-emerald-500/40 group-hover:border-emerald-500/20 transition-all overflow-hidden shadow-inner">
+                          {/* If you have real image URLs in the DB, replace AlertTriangle with an <img> tag */}
+                          <AlertTriangle className="w-5 h-5 opacity-40 group-hover:opacity-100 group-hover:scale-110 transition-all" />
                       </div>
                     </td>
-                    <td className="py-4 px-8">
-                      <p className="text-sm font-bold text-white mb-0.5 whitespace-nowrap">U-{r.user_id}</p>
-                      <p className="text-[11px] font-bold tracking-widest text-slate-500">REP-{r.id}</p>
+                    <td className="py-5 px-8">
+                      <p className="text-xs font-black text-white mb-0.5 whitespace-nowrap uppercase tracking-widest">UID-{r.user_id}</p>
+                      <p className="text-[10px] font-bold tracking-widest text-slate-500 opacity-60">CASE-{r.id}</p>
                     </td>
-                    <td className="py-4 px-8 text-sm font-bold text-slate-300">{r.county}</td>
-                    <td className="py-4 px-8">
+                    <td className="py-5 px-8 text-xs font-extrabold text-slate-300 uppercase tracking-wider">{r.county}</td>
+                    <td className="py-5 px-8">
                       <div className="flex items-center gap-2.5">
-                         <span className={`w-2 h-2 rounded-full ${r.disease.includes('Healthy') ? 'bg-slate-600' : 'bg-emerald-500'}`}></span>
-                         <span className="text-sm font-bold text-emerald-50/90 whitespace-nowrap">{r.disease}</span>
+                         <span className={`w-1.5 h-1.5 rounded-full ${r.disease.toLowerCase().includes('healthy') ? 'bg-slate-600' : 'bg-emerald-500'} shadow-[0_0_8px_rgba(16,185,129,0.4)]`}></span>
+                         <span className="text-xs font-black text-white capitalize tracking-tight">{r.disease}</span>
                       </div>
                     </td>
-                    <td className="py-4 px-8">
-                       <span className={`inline-flex px-2.5 py-1 rounded text-[10px] uppercase font-black tracking-widest border border-white/5 shadow-sm ${
-                         r.severity === 'High' ? 'bg-red-500 text-white' : 
-                         r.severity === 'Medium' ? 'bg-amber-500 text-[#0f172a]' : 
-                         'bg-[#0f172a] text-emerald-400'
-                       }`}>
-                         {r.severity || 'Unknown'}
+                    <td className="py-5 px-8">
+                       <span className={`inline-flex px-2.5 py-1 rounded-lg text-[9px] uppercase font-black tracking-widest border ${severityColor(r.severity)}`}>
+                         {r.severity || 'Medium'}
                        </span>
                     </td>
-                    <td className="py-4 px-8 text-sm font-medium text-slate-400 flex items-center gap-2 mt-5 whitespace-nowrap">
-                      <Clock className="w-3.5 h-3.5 opacity-50" /> {formatDate(r.created_at)}
+                    <td className="py-5 px-8 text-[11px] font-bold text-slate-400 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <Clock className="w-3.5 h-3.5 opacity-40 text-emerald-500" /> {formatDate(r.created_at)}
+                      </div>
                     </td>
-                    <td className="py-4 px-8">
-                       <div className="flex items-center gap-2 relative">
-                          <CheckCircle2 className="w-4 h-4 text-emerald-400" /> <span className="text-sm font-bold text-emerald-400">Verified</span>
+                    <td className="py-5 px-8">
+                       <div className="flex items-center gap-2">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500/60" /> 
+                          <span className="text-[10px] font-black text-emerald-500/60 uppercase tracking-widest">Verified</span>
                        </div>
                     </td>
-                    <td className="py-4 px-8 text-right">
-                       <button className="text-slate-500 hover:text-white font-bold outline-none group-hover:bg-white/5 p-2 rounded-lg transition-colors leading-none">
-                         <MoreHorizontal className="w-5 h-5" />
-                       </button>
+                    <td className="py-5 px-8 text-right">
+                       {/* Integrated your sleek 3-dots action menu */}
+                       <TableRowActions report={r} />
                     </td>
                   </tr>
                ))}
@@ -131,11 +171,11 @@ export default function RecentReportsTable() {
       </div>
 
       {/* Footer */}
-      <div className="p-6 md:px-8 border-t border-white/5 flex flex-col sm:flex-row justify-between items-center gap-4 bg-[#0f172a]/40 backdrop-blur-sm">
-         <p className="text-sm font-bold text-slate-400">Showing {reports.length} global reports</p>
+      <div className="p-6 md:px-8 border-t border-white/5 flex flex-col sm:flex-row justify-between items-center gap-4 bg-black/20 backdrop-blur-sm">
+         <p className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Showing {filteredReports.length} Active Records</p>
          <div className="flex items-center gap-3">
-            <button className="px-5 py-2.5 bg-[#1e293b] border border-white/10 shadow hover:border-white/20 rounded-xl text-sm font-bold text-slate-300 hover:text-white transition-all opacity-50">Previous</button>
-            <button className="px-5 py-2.5 bg-[#2a374a] border border-white/20 shadow-md hover:bg-white/10 rounded-xl text-sm font-bold text-white transition-all opacity-50">Next</button>
+            <button className="px-5 py-2 bg-white/5 border border-white/5 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-500 cursor-not-allowed opacity-50">Prev</button>
+            <button className="px-5 py-2 bg-white/5 border border-white/10 rounded-xl text-[10px] font-black uppercase tracking-widest text-white hover:bg-white/10 transition-all">Next</button>
          </div>
       </div>
     </div>

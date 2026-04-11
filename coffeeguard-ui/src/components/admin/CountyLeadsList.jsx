@@ -3,7 +3,7 @@ import { ChevronRight, MapPin, AlertTriangle, CheckCircle } from 'lucide-react';
 
 export default function CountyLeadsList({ reports = [] }) {
 
-  // Build county breakdown from real report data
+  
   const countyData = useMemo(() => {
     const map = {};
     reports.forEach(r => {
@@ -32,7 +32,7 @@ export default function CountyLeadsList({ reports = [] }) {
   };
 
   return (
-    <div className="bg-[#1e293b] border border-white/5 rounded-[2rem] p-8 shadow-xl h-full min-h-[420px] flex flex-col relative overflow-hidden">
+    <div className=" border border-white/5 rounded-[2rem] p-8 shadow-xl h-full min-h-[420px] flex flex-col relative overflow-hidden">
       <div className="mb-6 z-10 relative">
         <h3 className="text-2xl font-bold text-white mb-2 tracking-tight">County Breakdown</h3>
         <p className="text-sm text-slate-400 font-medium leading-relaxed">

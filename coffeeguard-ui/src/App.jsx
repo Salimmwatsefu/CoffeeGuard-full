@@ -1,19 +1,21 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+
 import WelcomePage from './pages/WelcomePage';
 import AuthPage from './pages/AuthPage';
-import Dashboard from './pages/Dashboard';
+import DashboardHome from './pages/Dashboard';
 import Alerts from './pages/Alerts';
 import AdminPanel from './pages/AdminPanel';
+
+import DashboardBackground from './components/DashboardBackground';
 
 const ProtectedRoute = ({ children }) => {
   const { isAuthenticated, isLoading } = useAuth();
   
-  // Wait for AuthContext to finish validating the token before deciding
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#0f172a] flex items-center justify-center">
+      <div className="min-h-screen bg-[#0f172a] flex items-center justify-center relative z-50">
         <div className="flex flex-col items-center gap-4">
           <div className="w-10 h-10 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
           <p className="text-slate-400 font-medium text-sm">Verifying session...</p>
@@ -22,47 +24,40 @@ const ProtectedRoute = ({ children }) => {
     );
   }
   
-  if (!isAuthenticated) {
-    return <Navigate to="/auth" replace />;
-  }
+  if (!isAuthenticated) return <Navigate to="/auth" replace />;
   return children;
+};
+
+const AppLayout = () => {
+  const location = useLocation();
+  const isWelcomePage = location.pathname === '/';
+
+  return (
+    <>
+      {!isWelcomePage && <DashboardBackground />}
+      
+      {/* Everything here sits on top of the background */}
+      <div className="relative z-10 flex flex-col min-h-screen">
+        <main className="flex-grow">
+          <Routes>
+            <Route path="/" element={<WelcomePage />} />
+            <Route path="/auth" element={<AuthPage />} />
+            
+            <Route path="/dashboard" element={<ProtectedRoute><DashboardHome /></ProtectedRoute>} />
+            <Route path="/alerts" element={<ProtectedRoute><Alerts /></ProtectedRoute>} />
+            <Route path="/admin" element={<ProtectedRoute><AdminPanel /></ProtectedRoute>} />
+          </Routes>
+        </main>
+      </div>
+    </>
+  );
 };
 
 export default function App() {
   return (
     <AuthProvider>
       <Router>
-        <Routes>
-          {/* Public Routes */}
-          <Route path="/" element={<WelcomePage />} />
-          <Route path="/auth" element={<AuthPage />} />
-          
-          {/* Protected Routes */}
-          <Route 
-            path="/dashboard" 
-            element={
-              <ProtectedRoute>
-                <Dashboard />
-              </ProtectedRoute>
-            } 
-          />
-          <Route 
-            path="/alerts" 
-            element={
-              <ProtectedRoute>
-                <Alerts />
-              </ProtectedRoute>
-            } 
-          />
-          <Route 
-            path="/admin" 
-            element={
-              <ProtectedRoute>
-                <AdminPanel />
-              </ProtectedRoute>
-            } 
-          />
-        </Routes>
+        <AppLayout />
       </Router>
     </AuthProvider>
   );
