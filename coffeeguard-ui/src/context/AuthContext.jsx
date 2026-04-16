@@ -3,27 +3,40 @@ import api from '../lib/api';
 
 const AuthContext = createContext(null);
 
+// Utility to decode JWT securely in the browser without external libraries
+const decodeJWT = (token) => {
+  try {
+    const base64Url = token.split('.')[1];
+    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+    const jsonPayload = decodeURIComponent(window.atob(base64).split('').map(function(c) {
+      return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+    }).join(''));
+    return JSON.parse(jsonPayload);
+  } catch (e) {
+    return null;
+  }
+};
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(() => {
     const savedUser = localStorage.getItem('coffeeguard_user');
     return savedUser ? JSON.parse(savedUser) : null;
   });
+  
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
     return !!localStorage.getItem('coffeeguard_token');
   });
+  
   const [isLoading, setIsLoading] = useState(true);
 
-  // Validate the token against the backend on mount
   useEffect(() => {
     const validateSession = async () => {
       const token = localStorage.getItem('coffeeguard_token');
       if (token) {
         try {
-          // If this fails, the Axios interceptor will catch the 401 and handle logout/redirect naturally
           await api.get('/auth/me');
           setIsAuthenticated(true);
         } catch (error) {
-          // Token is invalid/expired. Interceptor removes token, but we ensure local state reflects it here.
           setIsAuthenticated(false);
           setUser(null);
         }
@@ -43,8 +56,11 @@ export const AuthProvider = ({ children }) => {
       
       localStorage.setItem('coffeeguard_token', access_token);
       
-      // Since we don't have a /me endpoint yet, we will just store the email as user info
-      const userInfo = { email };
+      // Decode the token to check if backend flagged them as an admin
+      const decoded = decodeJWT(access_token);
+      const isAdmin = decoded?.is_admin || false;
+      
+      const userInfo = { email, isAdmin };
       localStorage.setItem('coffeeguard_user', JSON.stringify(userInfo));
       
       setUser(userInfo);

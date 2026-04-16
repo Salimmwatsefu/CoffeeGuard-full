@@ -8,6 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import api from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import OutbreakMap from '../OutBreakMap';
+import LocalRadarMap from './LocalRadarMap';
 
 // Premium Card Wrapper Style to ensure uniform elevation and glass effect
 const cardStyle = "bg-[#0d1b12]/80 backdrop-blur-2xl border border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_20px_40px_-10px_rgba(0,0,0,0.5)] rounded-2xl relative overflow-hidden";
@@ -389,6 +390,8 @@ export default function DashboardHome({ onUploadImage, onViewHistory, onViewRepo
 
         </div>
       </div>
+
+      
     </div>
   );
 }

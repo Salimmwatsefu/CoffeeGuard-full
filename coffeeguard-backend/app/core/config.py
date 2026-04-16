@@ -9,6 +9,9 @@ class Settings(BaseSettings):
     JWT_SECRET: str
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 10080  # 7 days
     
+    # Admin System (Comma-separated emails)
+    ADMIN_EMAILS: str = ""
+    
     # External Services
     AI_SERVICE_URL: str = "http://localhost:8000"
 

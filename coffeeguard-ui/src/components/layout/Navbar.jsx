@@ -1,5 +1,5 @@
 import React from 'react';
-import { Leaf, LayoutDashboard, MapPin, Settings, Bell, ShieldCheck, LogOut } from 'lucide-react';
+import { Leaf, LayoutDashboard, MapPin, Settings, Bell, ShieldCheck, LogOut, Crosshair } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 
@@ -8,11 +8,17 @@ export default function Navbar() {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
 
+  // Base links everyone sees
   const navLinks = [
     { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
+    { name: 'My Radar', path: '/radar', icon: Crosshair },
     { name: 'Alerts', path: '/alerts', icon: MapPin },
-    { name: 'Admin', path: '/admin', icon: ShieldCheck },
   ];
+
+  // Conditionally add Admin link
+  if (user?.isAdmin) {
+    navLinks.push({ name: 'Admin', path: '/admin', icon: ShieldCheck });
+  }
 
   const userInitial = user?.email ? user.email.charAt(0).toUpperCase() : 'U';
 

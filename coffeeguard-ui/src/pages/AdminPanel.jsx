@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import DashboardLayout from '../components/layout/DashboardLayout';
 import OutbreakTrendsChart from '../components/admin/OutbreakTrendsChart';
-import DiseaseDistributionChart from '../components/admin/DiseaseDistributionChart'; // <-- NEW CHART
+import DiseaseDistributionChart from '../components/admin/DiseaseDistributionChart';
 import CountyLeadsList from '../components/admin/CountyLeadsList';
 import RecentReportsTable from '../components/admin/RecentReportsTable';
-import { Download, FileText, AlertCircle, Users, CheckCircle, Loader2 } from 'lucide-react';
+import AdminMap from '../components/admin/AdminMap'; 
+import { Download, FileText, AlertCircle, Users, CheckCircle, Loader2, Target } from 'lucide-react';
 import api from '../lib/api';
 
 const premiumCardStyle = "bg-[#0d1b12]/80 backdrop-blur-2xl border border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_20px_40px_-10px_rgba(0,0,0,0.5)] rounded-3xl relative overflow-hidden";
@@ -25,7 +26,6 @@ export default function AdminPanel() {
         const allReports = reportsRes.data;
         setReports(allReports);
 
-        // Compute stats from real data
         const totalReports = allReports.length;
         const activeOutbreaks = new Set(
           allReports.filter(r => r.severity === 'High').map(r => r.county)
@@ -50,14 +50,10 @@ export default function AdminPanel() {
     fetchAdminData();
   }, []);
 
-  // ─── CSV EXPORT LOGIC ──────────────────────────────────────────────────────
   const handleExportCSV = () => {
     if (!reports.length) return alert("No data available to export.");
 
-    // 1. Create Headers
     const headers = ['Date', 'Disease', 'Severity', 'Confidence (%)', 'County'];
-    
-    // 2. Map data rows
     const csvRows = reports.map(r => {
       const date = new Date(r.created_at).toLocaleDateString('en-GB');
       const disease = r.disease || 'Unknown';
@@ -67,7 +63,6 @@ export default function AdminPanel() {
       return `"${date}","${disease}","${severity}","${confidence}","${county}"`;
     });
 
-    // 3. Combine and trigger download
     const csvContent = [headers.join(','), ...csvRows].join('\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -100,9 +95,8 @@ export default function AdminPanel() {
 
   return (
     <DashboardLayout>
-       <div className="space-y-8 fade-in animate-in slide-in-from-bottom-6 duration-700 pt-6 w-full">
+       <div className="space-y-8 fade-in animate-in slide-in-from-bottom-6 duration-700 pt-6 w-full pb-12">
          
-         {/* Admin Header */}
          <div className="flex flex-col md:flex-row md:items-start justify-between gap-6 border-b border-white/10 pb-8 relative z-20">
            <div className="max-w-2xl">
              <div className="inline-block border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 text-[10px] font-extrabold px-3 py-1.5 rounded-full uppercase tracking-widest mb-4 shadow-[0_0_15px_rgba(16,185,129,0.2)]">
@@ -125,7 +119,6 @@ export default function AdminPanel() {
            </div>
          </div>
 
-         {/* Stats Row */}
          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 relative z-10">
            {topStats.map((stat, i) => (
              <div key={i} className={`${premiumCardStyle} p-7 group hover:border-emerald-500/40 transition-all duration-300`}>
@@ -146,7 +139,6 @@ export default function AdminPanel() {
            ))}
          </div>
 
-         {/* Charts Row - 2 Columns */}
          <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 relative z-10">
            <div className={`${premiumCardStyle} p-6`}>
               <OutbreakTrendsChart reports={reports} />
@@ -156,7 +148,6 @@ export default function AdminPanel() {
            </div>
          </div>
 
-         {/* Bottom Section: Table & County Leads */}
          <div className="grid grid-cols-1 xl:grid-cols-3 gap-8 relative z-10">
            <div className="xl:col-span-2">
              <div className={`${premiumCardStyle} p-6 overflow-hidden`}>
@@ -171,6 +162,23 @@ export default function AdminPanel() {
              <div className={`${premiumCardStyle} p-6`}>
                <CountyLeadsList reports={reports} />
              </div>
+           </div>
+         </div>
+
+         {/* --- ADMIN COMMAND MAP MOVED TO THE BOTTOM --- */}
+         <div className={`${premiumCardStyle} p-6 relative z-10`}>
+           <div className="flex items-center justify-between mb-6">
+             <h3 className="text-sm font-bold text-white flex items-center gap-2.5 uppercase tracking-[0.08em]">
+               <Target className="w-5 h-5 text-emerald-500" />
+               Global Command Map
+             </h3>
+             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest bg-white/5 px-3 py-1 rounded-full border border-white/10">
+               Live Supercluster View
+             </span>
+           </div>
+           
+           <div className="h-[600px] w-full rounded-2xl overflow-hidden border border-white/10 shadow-[inset_0_0_20px_rgba(0,0,0,0.5)]">
+             <AdminMap reports={reports} />
            </div>
          </div>
 
